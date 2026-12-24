@@ -1,0 +1,141 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/jecochrane/loci/contracts/profiles.schema.json",
+  "title": "LOCI creation profiles",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "profiles"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 2
+    },
+    "default_profile": {
+      "$ref": "#/$defs/profileName"
+    },
+    "profiles": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/profileName"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/profile"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "profileName": {
+      "type": "string",
+      "minLength": 1
+    },
+    "nonEmptyString": {
+      "type": "string",
+      "minLength": 1
+    },
+    "repositories": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/nonEmptyString"
+      }
+    },
+    "profile": {
+      "type": "object",
+      "properties": {
+        "active_repos": {
+          "$ref": "#/$defs/repositories"
+        },
+        "helper_repos": {
+          "$ref": "#/$defs/repositories"
+        },
+        "branch": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "base_ref": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "helper_mode": {
+          "enum": [
+            "junction",
+            "copy"
+          ]
+        },
+        "prune_helpers": {
+          "type": "boolean"
+        },
+        "shell": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "launch_command": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "model": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "agent": {
+          "enum": [
+            "copilot",
+            "claude",
+            "codex"
+          ]
+        },
+        "agency": {
+          "type": "boolean"
+        },
+        "yolo": {
+          "type": "boolean"
+        },
+        "persist_agent_session": {
+          "type": "boolean"
+        },
+        "agent_session_id": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "agent_session_name": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "resume_command_template": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "start_command_template": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "neovim": {
+          "type": "boolean"
+        },
+        "neovim_layout_script": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "allow_app_title": {
+          "type": "boolean"
+        },
+        "description": {
+          "type": "string"
+        },
+        "work_item": {
+          "type": "string"
+        },
+        "terminal_profile": {
+          "type": "boolean"
+        },
+        "agents_file": {
+          "type": "boolean"
+        },
+        "fetch": {
+          "type": "boolean"
+        },
+        "open_workspace": {
+          "type": "boolean"
+        },
+        "icon": {
+          "type": "string"
+        },
+        "tab_color": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

@@ -1,0 +1,139 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  release-version:
+    name: Validate release version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test release preparation
+        run: python3 -B -m unittest discover -s .github/scripts -p 'test_*.py'
+      - name: Check release tag against Cargo.toml
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+        run: python3 .github/scripts/release.py check-version "$GITHUB_REF_NAME"
+
+  rust-validation:
+    name: Rust validation (${{ matrix.os }})
+    needs: release-version
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+      - name: Check all targets and features
+        run: cargo check --workspace --all-targets --all-features
+      - name: Install Neovim (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -qq && sudo apt-get install -y neovim
+      - name: Install Neovim (macOS)
+        if: runner.os == 'macOS'
+        run: brew install neovim
+      - name: Install Neovim (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          choco install neovim -y --no-progress
+          'C:\tools\neovim\nvim-win64\bin' | Out-File -FilePath $env:GITHUB_PATH -Append
+      - name: Run all tests and targets
+        env:
+          LOCI_REQUIRE_NVIM: '1'
+        run: cargo test --workspace --all-targets --all-features
+      - name: Run clippy with warnings denied
+        run: cargo clippy --workspace --all-targets --all-features -- -D warnings
+
+  rust-distribution:
+    name: Rust distribution (${{ matrix.target }})
+    needs: rust-validation
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: windows/amd64
+            os: windows-latest
+            triple: x86_64-pc-windows-msvc
+            artifact: loci-rust-windows-amd64
+          - target: linux/amd64
+            os: ubuntu-latest
+            triple: x86_64-unknown-linux-gnu
+            artifact: loci-rust-linux-amd64
+          - target: darwin/amd64
+            os: macos-15-intel
+            triple: x86_64-apple-darwin
+            artifact: loci-rust-darwin-amd64
+          - target: darwin/arm64
+            os: macos-15
+            triple: aarch64-apple-darwin
+            artifact: loci-rust-darwin-arm64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.triple }}
+      - name: Build and verify Rust archive
+        shell: pwsh
+        run: ./build.ps1 -Targets '${{ matrix.target }}'
+      - name: Smoke-test host archive
+        shell: pwsh
+        run: ./verify-dist.ps1 -Targets '${{ matrix.target }}' -SmokeTest
+      - name: Test release output safety
+        if: matrix.target == 'windows/amd64'
+        shell: pwsh
+        run: ./tests/release_packaging.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: |
+            dist/*.zip
+            dist/*.tar.gz
+            dist/SHA256SUMS
+          if-no-files-found: error
+
+  draft-release:
+    name: Create draft release
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+    needs: [release-version, rust-validation, rust-distribution]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: loci-rust-*
+          path: release-artifacts
+      - name: Verify and assemble release assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          python3 .github/scripts/release.py assemble "$version" release-artifacts release-dist
+          pwsh ./verify-dist.ps1 -OutputPath release-dist -Version "$version"
+      - name: Create draft GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          args=(--draft --verify-tag --generate-notes --title "v$version")
+          if [[ "${version%%+*}" == *-* ]]; then args+=(--prerelease); fi
+          gh release create "$GITHUB_REF_NAME" release-dist/* "${args[@]}"

@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/jecochrane/loci/contracts/session.schema.json",
+  "title": "LOCI persistent session marker",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "state",
+    "identity",
+    "updated_at"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 2
+    },
+    "state": {
+      "enum": [
+        "not_started",
+        "started"
+      ]
+    },
+    "identity": {
+      "type": "string",
+      "description": "A GUID-formatted UUID v4 string (8-4-4-4-12 hex groups). Generated session identities set the UUID version and variant bits; explicit identities must use the same GUID shape.",
+      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "additionalProperties": true
+}

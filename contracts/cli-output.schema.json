@@ -1,0 +1,354 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/jecochrane/loci/contracts/cli-output.schema.json",
+  "title": "LOCI CLI JSON envelope",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "command",
+    "success",
+    "data",
+    "warnings"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 2
+    },
+    "command": {
+      "enum": [
+        "new",
+        "update",
+        "open",
+        "get",
+        "remove",
+        "config",
+        "config.init",
+        "config.add",
+        "config.show",
+        "config.list",
+        "config.path",
+        "config.validate",
+        "config.set",
+        "config.reset",
+        "skills",
+        "skills.install",
+        "loci"
+      ]
+    },
+    "success": {
+      "type": "boolean"
+    },
+    "data": true,
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "error": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "required": [
+        "code",
+        "message"
+      ],
+      "properties": {
+        "code": {
+          "type": "string",
+          "minLength": 1
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1
+        },
+        "details": true
+      },
+      "additionalProperties": false
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "success": {
+            "const": false
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "command": { "const": "open" },
+          "success": { "const": true }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "name",
+              "path",
+              "terminal",
+              "neovim",
+              "effective_command"
+            ],
+            "properties": {
+              "name": { "type": "string", "minLength": 1 },
+              "path": { "type": "string", "minLength": 1 },
+              "terminal": {
+                "enum": [
+                  "windows-terminal",
+                  "terminal-app",
+                  "xdg-terminal-exec",
+                  "x-terminal-emulator",
+                  "gnome-terminal",
+                  "konsole",
+                  "xfce4-terminal",
+                  "xterm"
+                ]
+              },
+              "neovim": { "type": "boolean" },
+              "effective_command": {
+                "type": ["string", "null"]
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "command": { "const": "remove" },
+          "success": { "const": true }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "removed",
+              "status",
+              "workspace",
+              "repositories",
+              "dirty_worktrees",
+              "linked_worktrees",
+              "settings",
+              "branches"
+            ],
+            "properties": {
+              "removed": { "type": "boolean" },
+              "status": { "enum": ["removed", "not_found", "preview"] },
+              "workspace": { "type": "string", "minLength": 1 },
+              "repositories": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["path", "kind", "source", "branch", "base_ref", "dirty"],
+                  "properties": {
+                    "path": { "type": "string", "minLength": 1 },
+                    "kind": { "enum": ["repository", "bare_repository", "linked_worktree"] },
+                    "source": { "type": ["string", "null"] },
+                    "branch": { "type": ["string", "null"] },
+                    "base_ref": { "type": ["string", "null"] },
+                    "dirty": { "type": "boolean" }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "dirty_worktrees": {
+                "type": "array",
+                "items": { "type": "string", "minLength": 1 }
+              },
+              "user_content": {
+                "type": "array",
+                "items": { "type": "string", "minLength": 1 }
+              },
+              "linked_worktrees": {
+                "type": "array",
+                "items": { "type": "string", "minLength": 1 }
+              },
+              "settings": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["path", "action"],
+                  "properties": {
+                    "path": { "type": "string", "minLength": 1 },
+                    "action": { "enum": ["update", "remove"] }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "branches": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["repository", "branch", "base_ref", "local", "remote"],
+                  "properties": {
+                    "repository": { "type": "string", "minLength": 1 },
+                    "branch": { "type": "string", "minLength": 1 },
+                    "base_ref": { "type": ["string", "null"] },
+                    "local": { "$ref": "#/$defs/branch_action" },
+                    "remote": { "$ref": "#/$defs/branch_action" }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            },
+            "oneOf": [
+              {
+                "properties": {
+                  "removed": { "const": true },
+                  "status": { "const": "removed" }
+                }
+              },
+              {
+                "properties": {
+                  "removed": { "const": false },
+                  "status": { "const": "not_found" }
+                }
+              },
+              {
+                "properties": {
+                  "removed": { "const": false },
+                  "status": { "const": "preview" }
+                }
+              }
+            ],
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "command": { "const": "update" },
+          "success": { "const": true },
+          "data": {
+            "properties": {
+              "status": { "const": "preview" }
+            },
+            "required": ["status"]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "status",
+              "workspace",
+              "active_repositories",
+              "helper_repositories",
+              "fields",
+              "agents_file",
+              "force",
+              "delete_branch",
+              "fetch_requested",
+              "fetch_performed"
+            ],
+            "properties": {
+              "status": { "const": "preview" },
+              "workspace": { "type": "string", "minLength": 1 },
+              "active_repositories": { "$ref": "#/$defs/repository_changes" },
+              "helper_repositories": { "$ref": "#/$defs/repository_changes" },
+              "fields": {
+                "type": "object",
+                "additionalProperties": true
+              },
+              "agents_file": { "type": "boolean" },
+              "force": { "type": "boolean" },
+              "delete_branch": { "type": "boolean" },
+              "fetch_requested": { "type": "boolean" },
+              "fetch_performed": { "const": false }
+            },
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "command": { "const": "skills.install" },
+          "success": { "const": true }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": ["agent", "destination", "status"],
+              "properties": {
+                "agent": { "enum": ["copilot", "claude", "codex"] },
+                "destination": { "type": "string", "minLength": 1 },
+                "status": { "enum": ["installed", "unchanged", "updated"] }
+              },
+              "additionalProperties": false
+            }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "repository_changes": {
+      "type": "object",
+      "required": ["add", "remove"],
+      "properties": {
+        "add": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "remove": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        }
+      },
+      "additionalProperties": false
+    },
+    "branch_action": {
+      "type": "object",
+      "required": ["status"],
+      "properties": {
+        "status": {
+          "enum": [
+            "pending",
+            "would_delete",
+            "requires_revalidation",
+            "deleted",
+            "preserved",
+            "not_requested",
+            "not_found",
+            "failed"
+          ]
+        },
+        "reason": { "type": "string", "minLength": 1 }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

@@ -1,0 +1,26 @@
+{
+  "schema_version": 2,
+  "agents": {
+    "copilot": {
+      "base_command": "copilot",
+      "composer": "copilot",
+      "start_template": null,
+      "resume_template": null,
+      "yolo_flag": "--yolo"
+    },
+    "claude": {
+      "base_command": "claude",
+      "composer": "template",
+      "start_template": "claude --session-id {SessionId}",
+      "resume_template": "claude --resume {SessionId}",
+      "yolo_flag": "--dangerously-skip-permissions"
+    },
+    "codex": {
+      "base_command": "codex",
+      "composer": "template",
+      "start_template": "codex",
+      "resume_template": "codex resume",
+      "yolo_flag": "--yolo"
+    }
+  }
+}
