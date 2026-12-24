@@ -78,7 +78,7 @@ jobs:
             triple: x86_64-apple-darwin
             artifact: loci-rust-darwin-amd64
           - target: darwin/arm64
-            os: macos-15
+            os: macos-latest
             triple: aarch64-apple-darwin
             artifact: loci-rust-darwin-arm64
     runs-on: ${{ matrix.os }}
