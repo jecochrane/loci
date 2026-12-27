@@ -140,7 +140,7 @@ options override preset defaults. See `profiles.md` for complete preset semantic
 
 `loci skills install` requires exactly one of
 `--agent copilot|claude|codex` or `--all`. It also accepts `--force` and `--json`.
-The instruction-only `loci-create` skill is embedded in the binary;
+The instruction-only `loci` skill is embedded in the binary;
 installation does not download resources or require an installed agent.
 Copilot, Claude Code, and Codex each receive tailored instructions; Codex
 instructions explicitly note that its session ID cannot currently be pinned by
@@ -148,7 +148,9 @@ LOCI at creation time.
 
 The personal roots are `~/.copilot/skills` for Copilot, `~/.claude/skills` for
 Claude Code, and `~/.agents/skills` for Codex. The destination within each root
-is `loci-create/SKILL.md`. Paths use native separators on each host.
+is `loci/SKILL.md`. Paths use native separators on each host.
+A `loci-create` directory (the skill's name before 1.0.2) in a selected root
+adds a warning and is never modified or removed.
 Copilot can discover both its own and the shared `.agents` root; installing for
 all agents can expose both Copilot's own skill and the Codex-targeted skill.
 Installation resolves the home from `USERPROFILE` on Windows or `HOME` on Unix,

@@ -88,7 +88,7 @@ after fetching.
 
 Optional workspace `purpose: "orchestrator"` preserves effective coordination
 guidance across lifecycle operations without persisting a profile source.
-Agent-specific bundled skills live in `skills/loci-create/` and are
+Agent-specific bundled skills live in `skills/loci/` and are
 selected during explicit installation for Copilot, Claude Code, or Codex.
 
 Configuration, metadata, integration settings, and session markers use staged

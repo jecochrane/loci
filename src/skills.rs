@@ -12,10 +12,12 @@ use thiserror::Error;
 
 use crate::{helpers, persistence};
 
-pub const SKILL: &str = include_str!("../skills/loci-create/SKILL.md");
-const CLAUDE_SKILL: &str = include_str!("../skills/loci-create/CLAUDE.md");
-const CODEX_SKILL: &str = include_str!("../skills/loci-create/CODEX.md");
-pub const SKILL_NAME: &str = "loci-create";
+pub const SKILL: &str = include_str!("../skills/loci/SKILL.md");
+const CLAUDE_SKILL: &str = include_str!("../skills/loci/CLAUDE.md");
+const CODEX_SKILL: &str = include_str!("../skills/loci/CODEX.md");
+pub const SKILL_NAME: &str = "loci";
+/// Name used before 1.0.2. Installs under it would load as a duplicate skill.
+pub const LEGACY_SKILL_NAME: &str = "loci-create";
 
 fn skill_content(agent: SkillAgent) -> &'static str {
     match agent {
@@ -266,6 +268,20 @@ fn install_with(
     Ok(prepared.into_iter().map(|item| item.result).collect())
 }
 
+/// Skill directories under the previous name for the selected agents. They are
+/// reported, never removed, because they may contain the user's own changes.
+pub fn legacy_directories(home: &Path, agents: &[SkillAgent]) -> Vec<PathBuf> {
+    let mut seen = BTreeSet::new();
+    agents
+        .iter()
+        .filter_map(|agent| {
+            let skills = agent.destination(home).parent()?.parent()?.to_path_buf();
+            let legacy = skills.join(LEGACY_SKILL_NAME);
+            (legacy.is_dir() && seen.insert(legacy.clone())).then_some(legacy)
+        })
+        .collect()
+}
+
 fn rollback(
     written: &[&Prepared],
     write: &mut impl FnMut(&Path, &[u8]) -> io::Result<()>,
@@ -354,7 +370,7 @@ mod tests {
     #[test]
     fn bundled_skill_has_standard_frontmatter_and_copilot_relay_instructions() {
         let normalized = SKILL.replace("\r\n", "\n");
-        assert!(normalized.starts_with("---\nname: loci-create\ndescription: "));
+        assert!(normalized.starts_with("---\nname: loci\ndescription: "));
         assert!(normalized.contains("\n---\n"));
         assert!(normalized.contains("\nlicense: MIT\n"));
         assert!(SKILL.contains("loci.exe config list"));

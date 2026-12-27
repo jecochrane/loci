@@ -433,18 +433,14 @@ fn bundled_skill_installs_offline_from_a_relocated_binary() {
         (
             "copilot",
             ".copilot",
-            include_str!("../skills/loci-create/SKILL.md"),
+            include_str!("../skills/loci/SKILL.md"),
         ),
         (
             "claude",
             ".claude",
-            include_str!("../skills/loci-create/CLAUDE.md"),
+            include_str!("../skills/loci/CLAUDE.md"),
         ),
-        (
-            "codex",
-            ".agents",
-            include_str!("../skills/loci-create/CODEX.md"),
-        ),
+        ("codex", ".agents", include_str!("../skills/loci/CODEX.md")),
     ] {
         let (status, payload) = invoke(&["skills", "install", "--agent", agent, "--json"]);
         assert_eq!(status, 0, "{payload}");
@@ -454,7 +450,7 @@ fn bundled_skill_installs_offline_from_a_relocated_binary() {
             fs::read_to_string(
                 home.join(directory)
                     .join("skills")
-                    .join("loci-create")
+                    .join("loci")
                     .join("SKILL.md")
             )
             .unwrap(),
@@ -469,8 +465,8 @@ fn bundled_skill_installs_offline_from_a_relocated_binary() {
         .unwrap()
         .iter()
         .all(|result| result["status"] == "unchanged"));
-    let copilot = home.join(".copilot").join("skills").join("loci-create");
-    let copilot_skill = include_str!("../skills/loci-create/SKILL.md");
+    let copilot = home.join(".copilot").join("skills").join("loci");
+    let copilot_skill = include_str!("../skills/loci/SKILL.md");
     fs::write(copilot.join("SKILL.md"), "local skill\n").unwrap();
     fs::write(copilot.join("notes.txt"), "keep\n").unwrap();
     let (status, payload) = invoke(&["skills", "install", "--all", "--json"]);
@@ -496,6 +492,20 @@ fn bundled_skill_installs_offline_from_a_relocated_binary() {
         fs::read_to_string(copilot.join("notes.txt")).unwrap(),
         "keep\n"
     );
+    let legacy = home.join(".copilot").join("skills").join("loci-create");
+    fs::create_dir_all(&legacy).unwrap();
+    fs::write(legacy.join("SKILL.md"), "old name\n").unwrap();
+    let (status, payload) = invoke(&["skills", "install", "--agent", "copilot", "--json"]);
+    assert_eq!(status, 0, "{payload}");
+    let warnings = payload["warnings"].as_array().unwrap();
+    assert_eq!(warnings.len(), 1, "{payload}");
+    assert!(warnings[0].as_str().unwrap().contains("loci-create"));
+    assert_eq!(
+        fs::read_to_string(legacy.join("SKILL.md")).unwrap(),
+        "old name\n"
+    );
+    let (_, payload) = invoke(&["skills", "install", "--agent", "claude", "--json"]);
+    assert_eq!(payload["warnings"].as_array().unwrap().len(), 0);
 }
 
 #[test]
