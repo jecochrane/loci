@@ -9,9 +9,22 @@ integrations.
 
 ## Get started
 
-Install a binary from [GitHub Releases](#installing-a-release). Git is required
-for repository workspaces; launching an agent also requires its executable and
-authentication. Run `loci --version` to check the installation.
+Install the latest release into `~/.local/bin`:
+
+```powershell
+# Windows
+irm https://raw.githubusercontent.com/jecochrane/loci/main/install.ps1 | iex
+```
+
+```sh
+# macOS and Linux
+curl -LsSf https://raw.githubusercontent.com/jecochrane/loci/main/install.sh | sh
+```
+
+See [installing a release](#installing-a-release) for options and manual
+installation. Git is required for repository workspaces; launching an agent
+also requires its executable and authentication. Run `loci --version` to check
+the installation.
 
 Create a first workspace without repositories, personal profile defaults, or
 terminal settings changes, then inspect it:
@@ -225,9 +238,9 @@ source checkout, or network is needed when installing from the binary.
 
 ## Local installation
 
-To install the current executable into `$HOME\.local\bin`:
+To build and install the current source tree into `$HOME\.local\bin`:
 
-`pwsh ./install.ps1`
+`pwsh ./install-from-source.ps1`
 
 Pass `-Root PATH` to install into a different Cargo root. The script uses
 `cargo install --locked --force`, so the installed executable is replaced
@@ -372,11 +385,37 @@ available to other desktops as the latest published release.
 
 ## Installing a release
 
-Open the repository's **Releases** page, select a published release, and
-download the archive for your platform and `SHA256SUMS`. This repository is
-private, so sign in with an account that has access. On Windows AMD64, the
-archive ends in `windows_amd64.zip`. Check its SHA-256 against its matching
-line in `SHA256SUMS` before extracting:
+The installer scripts download a release archive and `SHA256SUMS`, verify the
+archive, and install `loci` into `~/.local/bin`. They replace an existing
+`loci` only when it differs, and never change `PATH`; they warn when the
+install directory is not on it. Rerunning them is safe.
+
+| `install.ps1` | `install.sh` | Effect |
+|---|---|---|
+| `-Version X.Y.Z` | `--version X.Y.Z` | Install this release instead of the latest. |
+| `-BinDir DIR` | `--bin-dir DIR` | Install `loci` into `DIR`. |
+| `-WithNvim` | `--with-nvim` | Also clone the [LOCI Neovim configuration](https://github.com/jecochrane/nvim-config). Requires Git and Neovim 0.11.2 or newer. |
+| `-ConfigDir DIR` | `--config-dir DIR` | Neovim configuration directory. Defaults to Neovim's: `$XDG_CONFIG_HOME/nvim` when set, otherwise `%LOCALAPPDATA%\nvim` on Windows and `~/.config/nvim` elsewhere (`NVIM_APPNAME` replaces `nvim`). |
+| `-ReplaceConfig` | `--replace-config` | Rename an existing configuration to `<dir>.backup-<timestamp>` and replace it. Without this, an existing configuration stops the install before anything changes. |
+
+Pass options through the one-line installers like this:
+
+```powershell
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/jecochrane/loci/main/install.ps1))) -Version 1.0.1
+```
+
+```sh
+curl -LsSf https://raw.githubusercontent.com/jecochrane/loci/main/install.sh | sh -s -- --version 1.0.1
+```
+
+`install.ps1` runs on Windows PowerShell 5.1 and PowerShell 7. `install.sh`
+needs a POSIX shell, `curl` or `wget`, and `sha256sum` or `shasum`. To review
+a script before running it, download it, read it, then run the local copy.
+
+To install manually, open the repository's **Releases** page, select a
+release, and download the archive for your platform and `SHA256SUMS`. On
+Windows AMD64, the archive ends in `windows_amd64.zip`. Check its SHA-256
+against its matching line in `SHA256SUMS` before extracting:
 
 ```powershell
 Get-FileHash .\loci_1.2.3_windows_amd64.zip -Algorithm SHA256

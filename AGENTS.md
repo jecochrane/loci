@@ -12,6 +12,9 @@ documentation consistent with the Rust CLI.
 - `tests/` contains unit and integration coverage.
 - `contracts/` contains persisted metadata, profile, session, Neovim, and JSON
   output schemas consumed by Rust.
+- `install.ps1` and `install.sh` install published releases; they must keep
+  matching behavior and options. `install-from-source.ps1` installs the
+  current source tree with Cargo.
 - The Rust binary must not invoke or require Python, Go, or PowerShell.
 
 ## Validation
@@ -24,6 +27,10 @@ cargo check --workspace --all-targets --all-features
 cargo test --workspace --all-targets --all-features
 cargo clippy --workspace --all-targets --all-features -- -D warnings
 ```
+
+For installer changes, run `shellcheck -s sh install.sh` and install into a
+temporary `-BinDir`/`--bin-dir` (and `-ConfigDir`/`--config-dir`) with both
+scripts; Windows PowerShell 5.1 must keep working.
 
 Use temporary workspace roots and Windows Terminal settings fixtures in tests.
 Never modify a user's real terminal settings from test code.
