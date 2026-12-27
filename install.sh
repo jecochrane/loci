@@ -18,6 +18,7 @@ Usage: install.sh [options]
   --with-nvim        Also install the LOCI Neovim configuration
   --config-dir DIR   Neovim configuration directory (default: Neovim's)
   --replace-config   Back up and replace an existing Neovim configuration
+  --no-modify-path   Do not add the install directory to your shell profile
   -h, --help         Show this help
 EOF
 }
@@ -32,6 +33,7 @@ bin_dir="$HOME/.local/bin"
 with_nvim=0
 config_dir=""
 replace_config=0
+modify_path=1
 while [ $# -gt 0 ]; do
     case "$1" in
         --version) [ $# -ge 2 ] || die "--version needs a value"; version="${2#v}"; shift 2 ;;
@@ -39,6 +41,7 @@ while [ $# -gt 0 ]; do
         --with-nvim) with_nvim=1; shift ;;
         --config-dir) [ $# -ge 2 ] || die "--config-dir needs a value"; config_dir="$2"; shift 2 ;;
         --replace-config) replace_config=1; shift ;;
+        --no-modify-path) modify_path=0; shift ;;
         -h | --help) usage; exit 0 ;;
         *) usage >&2; die "unknown option: $1" ;;
     esac
@@ -169,7 +172,31 @@ fi
 
 case ":$PATH:" in
     *":$bin_dir:"* | *":$bin_dir/:"*) ;;
-    *) echo "warning: $bin_dir is not on PATH; add it to run loci by name." >&2 ;;
+    *)
+        if [ "$modify_path" -eq 0 ]; then
+            echo "warning: $bin_dir is not on PATH; add it to run loci by name." >&2
+        else
+            case "$(basename "${SHELL:-sh}")" in
+                zsh) profile="${ZDOTDIR:-$HOME}/.zshrc" ;;
+                bash)
+                    if [ "$os" = "Darwin" ]; then profile="$HOME/.bash_profile"; else profile="$HOME/.bashrc"; fi
+                    ;;
+                fish) profile="${XDG_CONFIG_HOME:-$HOME/.config}/fish/config.fish" ;;
+                *) profile="$HOME/.profile" ;;
+            esac
+            case "$profile" in
+                *.fish) path_line="fish_add_path \"$bin_dir\"" ;;
+                *) path_line="export PATH=\"$bin_dir:\$PATH\"" ;;
+            esac
+            if [ -f "$profile" ] && grep -qxF "$path_line" "$profile"; then
+                echo "$profile already adds $bin_dir to PATH. Open a new terminal to use loci."
+            else
+                mkdir -p "$(dirname "$profile")"
+                printf '\n# Added by the LOCI installer\n%s\n' "$path_line" >>"$profile"
+                echo "Added $bin_dir to PATH in $profile. Open a new terminal to use loci."
+            fi
+        fi
+        ;;
 esac
 
 if [ "$with_nvim" -eq 1 ]; then

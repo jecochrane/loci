@@ -19,7 +19,9 @@ param(
     # Neovim configuration directory. Defaults to Neovim's.
     [string]$ConfigDir,
     # Back up and replace an existing Neovim configuration.
-    [switch]$ReplaceConfig
+    [switch]$ReplaceConfig,
+    # Do not add the install directory to PATH.
+    [switch]$NoModifyPath
 )
 
 # Run in a child scope so `irm | iex` does not change the caller's session settings.
@@ -52,7 +54,7 @@ param(
 
     function Get-NvimConfigDir {
         # Staging and backup paths are siblings, so drop trailing separators.
-        if ($ConfigDir) { return $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($ConfigDir).TrimEnd('\', '/') }
+        if ($ConfigDir) { return [IO.Path]::GetFullPath($ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($ConfigDir)).TrimEnd('\', '/') }
         $appName = if ($env:NVIM_APPNAME) { $env:NVIM_APPNAME } else { 'nvim' }
         $base = if ($env:XDG_CONFIG_HOME) { $env:XDG_CONFIG_HOME }
             elseif ($onWindows) { $env:LOCALAPPDATA }
@@ -127,7 +129,7 @@ param(
             throw "$assetName does not contain $binaryName."
         }
 
-        $binPath = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($BinDir)
+        $binPath = [IO.Path]::GetFullPath($ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($BinDir))
         New-Item -ItemType Directory -Path $binPath -Force | Out-Null
         $dest = Join-Path $binPath $binaryName
         $same = (Test-Path -LiteralPath $dest -PathType Leaf) -and
@@ -148,11 +150,52 @@ param(
         }
 
         $comparison = if ($onWindows) { [StringComparison]::OrdinalIgnoreCase } else { [StringComparison]::Ordinal }
-        $onPath = @($env:PATH -split [IO.Path]::PathSeparator | Where-Object { $_ } | Where-Object {
-            [string]::Equals($_.TrimEnd('\', '/'), $binPath.TrimEnd('\', '/'), $comparison)
-        }).Count -gt 0
-        if (-not $onPath) {
-            Write-Warning "$binPath is not on PATH. Add it to run loci by name."
+        function Test-PathEntry([string]$PathValue) {
+            @($PathValue -split [IO.Path]::PathSeparator | Where-Object { $_ } | Where-Object {
+                $entry = [Environment]::ExpandEnvironmentVariables($_).TrimEnd('\', '/')
+                [string]::Equals($entry, $binPath.TrimEnd('\', '/'), $comparison)
+            }).Count -gt 0
+        }
+        if ($NoModifyPath -or -not $onWindows) {
+            if (-not (Test-PathEntry $env:PATH)) {
+                $hint = if ($onWindows) { '' } else { ' On macOS and Linux, use install.sh to update your shell profile automatically.' }
+                Write-Warning "$binPath is not on PATH. Add it to run loci by name.$hint"
+            }
+        } else {
+            # Edit the raw registry value so %VARIABLE% references in the user PATH stay unexpanded.
+            $key = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Environment')
+            try {
+                $userPath = [string]$key.GetValue('Path', '', [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames)
+                if (Test-PathEntry $userPath) {
+                    $added = $false
+                } else {
+                    $kind = if ($userPath) { $key.GetValueKind('Path') } else { [Microsoft.Win32.RegistryValueKind]::ExpandString }
+                    $newPath = if ($userPath) { $userPath.TrimEnd(';') + ";$binPath" } else { $binPath }
+                    $key.SetValue('Path', $newPath, $kind)
+                    $added = $true
+                }
+            } finally {
+                $key.Dispose()
+            }
+            if ($added) {
+                # Tell Explorer and other programs that the environment changed.
+                try {
+                    if (-not ('LociInstaller.Native' -as [type])) {
+                        Add-Type -Namespace LociInstaller -Name Native -MemberDefinition @'
+[DllImport("user32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+public static extern IntPtr SendMessageTimeout(IntPtr hWnd, uint Msg, UIntPtr wParam, string lParam, uint fuFlags, uint uTimeout, out UIntPtr lpdwResult);
+'@
+                    }
+                    $result = [UIntPtr]::Zero
+                    [void][LociInstaller.Native]::SendMessageTimeout([IntPtr]0xffff, 0x1A, [UIntPtr]::Zero, 'Environment', 2, 5000, [ref]$result)
+                } catch {
+                    Write-Verbose "Could not broadcast the environment change: $($_.Exception.Message)"
+                }
+                Write-Host "Added $binPath to your user PATH. Open a new terminal to use it everywhere."
+            }
+            if (-not (Test-PathEntry $env:PATH)) {
+                $env:PATH = $env:PATH.TrimEnd(';') + ";$binPath"
+            }
         }
 
         if ($WithNvim) {

@@ -45,6 +45,12 @@ jobs:
           sh ./install.sh --version 1.0.1 --bin-dir "$RUNNER_TEMP/sh-pinned" | grep 'already up to date'
           "$RUNNER_TEMP/sh-latest/loci" --version
           [ "$("$RUNNER_TEMP/sh-pinned/loci" --version)" = 'loci 1.0.1' ]
+          mkdir "$RUNNER_TEMP/home"
+          HOME="$RUNNER_TEMP/home" SHELL=/bin/sh sh ./install.sh --bin-dir "$RUNNER_TEMP/sh-path"
+          HOME="$RUNNER_TEMP/home" SHELL=/bin/sh sh ./install.sh --bin-dir "$RUNNER_TEMP/sh-path"
+          [ "$(grep -cxF "export PATH=\"$RUNNER_TEMP/sh-path:\$PATH\"" "$RUNNER_TEMP/home/.profile")" = 1 ]
+          HOME="$RUNNER_TEMP/home" SHELL=/bin/sh sh ./install.sh --bin-dir "$RUNNER_TEMP/sh-nopath" --no-modify-path
+          if grep -qF sh-nopath "$RUNNER_TEMP/home/.profile"; then echo "--no-modify-path changed the profile"; exit 1; fi
       - name: Install with install.ps1 (PowerShell 7)
         shell: pwsh
         run: |
@@ -54,6 +60,12 @@ jobs:
           ./install.ps1 -Version 1.0.1 -BinDir "$env:RUNNER_TEMP/ps-pinned"
           & "$env:RUNNER_TEMP/ps-latest/$exe" --version
           if ((& "$env:RUNNER_TEMP/ps-pinned/$exe" --version) -ne 'loci 1.0.1') { throw 'Pinned install has the wrong version.' }
+          if ($IsWindows) {
+            $userPath = (Get-Item 'HKCU:\Environment').GetValue('Path', '', 'DoNotExpandEnvironmentNames') -split ';'
+            if (@($userPath | Where-Object { $_ -eq "$env:RUNNER_TEMP\ps-latest" }).Count -ne 1) { throw 'User PATH was not updated exactly once.' }
+            ./install.ps1 -BinDir "$env:RUNNER_TEMP/ps-nopath" -NoModifyPath
+            if ((Get-Item 'HKCU:\Environment').GetValue('Path', '', 'DoNotExpandEnvironmentNames') -match 'ps-nopath') { throw '-NoModifyPath changed the user PATH.' }
+          }
       - name: Install with install.ps1 (Windows PowerShell 5.1)
         if: runner.os == 'Windows'
         shell: powershell
