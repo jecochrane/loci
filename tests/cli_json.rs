@@ -404,13 +404,26 @@ fn bundled_skill_installs_offline_from_a_relocated_binary() {
         .join(if cfg!(windows) { "loci.exe" } else { "loci" });
     fs::copy(env!("CARGO_BIN_EXE_loci"), &binary).unwrap();
     let invoke = |args: &[&str]| {
-        let output = Command::new(&binary)
+        let mut command = Command::new(&binary);
+        command
             .current_dir(temp.path())
             .env("HOME", &home)
             .env("USERPROFILE", &home)
-            .args(args)
-            .output()
-            .unwrap();
+            .args(args);
+        // A child forked by a concurrent test can briefly inherit the copy's
+        // write handle, making Linux reject the exec with "Text file busy".
+        let mut attempts = 0;
+        let output = loop {
+            match command.output() {
+                Err(error)
+                    if error.kind() == std::io::ErrorKind::ExecutableFileBusy && attempts < 50 =>
+                {
+                    attempts += 1;
+                    std::thread::sleep(std::time::Duration::from_millis(20));
+                }
+                result => break result.unwrap(),
+            }
+        };
         let payload: Value = serde_json::from_slice(&output.stdout).unwrap();
         assert_envelope(&payload);
         assert_eq!(payload["command"], "skills.install");
