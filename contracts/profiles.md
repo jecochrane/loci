@@ -128,7 +128,10 @@ including `LOCI_CONFIG`. It conflicts with `--profile` and `--config`;
 install a profile into the user's configuration.
 
 The orchestrator preset defaults to no repositories, Copilot, persistent sessions,
-and orchestrator guidance. It does not automatically open a terminal, enable
+and orchestrator guidance. The guidance keeps the always-loaded coordination
+rules (discover before creating, relay changes instead of editing, no commits
+without approval) and points to the bundled `loci` skill for relay and fan-out
+steps; creation does not install the skill. It does not automatically open a terminal, enable
 Neovim, or bypass agent permissions. Other terminal-integration defaults are
 unchanged. `--agent claude` and `--agent codex` select the other supported agents.
 Explicit CLI options override preset defaults using the same merge rules as

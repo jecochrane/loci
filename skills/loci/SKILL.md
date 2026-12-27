@@ -1,6 +1,6 @@
 ---
 name: loci
-description: Discover, reuse, or create a LOCI workspace and optionally relay an instruction to its persisted Copilot session. Use for requests to create a workspace or send work to an existing LOCI workspace.
+description: Discover, reuse, or create LOCI workspaces, relay instructions to their persisted Copilot sessions, and coordinate work across several workspaces. Use for requests to create a workspace, send work to an existing LOCI workspace, or drive tasks in multiple workspaces.
 license: MIT
 ---
 
@@ -126,3 +126,29 @@ yourself as a subprocess via the `powershell` tool:
 Note: each `-p` invocation is a blocking subprocess call — use the `powershell`
 tool in sync mode (or async if the instruction may run long) and read the output
 via `read_powershell`.
+
+## Coordinating multiple workspaces
+
+Use this when the user asks you to drive work in several LOCI workspaces, or to
+change a repository that already has its own workspace.
+
+- **Discover first.** Match only workspaces the user named, or whose active
+  repository path matches, from `loci.exe get --detailed --json`. Do not infer a
+  project or browse outside your own workspace to find one, and do not create a
+  duplicate workspace just to deliver a request.
+- **Relay changes instead of making them.** Any change to a workspace's
+  repository goes to that workspace's own session, or to a new workspace created
+  for the task. Read-only inspection, such as `git status`, `git log`, or
+  reading files, is fine to do directly.
+- **Write complete handoffs.** The receiving session cannot see this
+  conversation, so include the task, acceptance criteria, repository, and
+  constraints in each instruction.
+- **Fan out independent tasks.** Start one relay per workspace as a separate
+  async `powershell` call (each running `copilot --resume=<agent_session_id> -p
+  ...` from that workspace's directory) instead of waiting on each in turn. Keep
+  dependent tasks in order: start one only after the work it depends on is done.
+- **Consolidate.** Read every relay's result with `read_powershell`, then give
+  the user one report covering what each workspace did, the changes made, and
+  any blockers or failures.
+- **Do not commit or push** in any workspace without the user's explicit
+  approval, and state that constraint in each handoff.

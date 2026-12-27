@@ -1,6 +1,6 @@
 ---
 name: loci
-description: Discover, reuse, or create a LOCI workspace for Claude Code.
+description: Discover, reuse, or create LOCI workspaces for Claude Code, and coordinate work across several workspaces.
 license: MIT
 ---
 
@@ -49,3 +49,25 @@ creating a duplicate workspace or selecting another session.
 Only make changes in the workspace's active repositories. Follow their own
 `AGENTS.md` and contributor guidance, and do not commit or push without explicit
 user approval.
+
+## Coordinating multiple workspaces
+
+Use this when the user asks you to drive work in several LOCI workspaces, or to
+change a repository that already has its own workspace.
+
+- **Discover first.** Match only workspaces the user named, or whose active
+  repository path matches, from `loci get --detailed --json`. Do not create a
+  duplicate workspace just to deliver a request.
+- **Relay changes instead of making them.** Any change to a workspace's
+  repository belongs in that workspace's own session, or in a new workspace
+  created for the task. Read-only inspection, such as `git status`, `git log`,
+  or reading files, is fine to do directly.
+- **Hand off explicitly.** LOCI cannot send messages into another Claude Code
+  session. Open each workspace with `loci open <NAME> --new-window` and give the
+  user a complete handoff to paste into it: the task, acceptance criteria,
+  repository, and constraints.
+- **Order and consolidate.** Start dependent tasks only after the work they
+  depend on is done. When the user reports results, combine them into one
+  summary of what each workspace did, the changes made, and any blockers.
+- **Do not commit or push** in any workspace without the user's explicit
+  approval, and state that constraint in each handoff.
