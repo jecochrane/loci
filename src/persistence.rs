@@ -87,6 +87,7 @@ fn atomic_write_with(
 #[cfg(windows)]
 fn copy_windows_permissions(source: &Path, destination: &Path) -> io::Result<()> {
     use std::os::windows::ffi::OsStrExt;
+    use windows_sys::Win32::Foundation::ERROR_ACCESS_DENIED;
     use windows_sys::Win32::Security::{
         GetFileSecurityW, GetSecurityDescriptorControl, SetFileSecurityW,
         DACL_SECURITY_INFORMATION, GROUP_SECURITY_INFORMATION, OWNER_SECURITY_INFORMATION,
@@ -146,7 +147,19 @@ fn copy_windows_permissions(source: &Path, destination: &Path) -> io::Result<()>
             descriptor_pointer,
         ) == 0
         {
-            return Err(io::Error::last_os_error());
+            let error = io::Error::last_os_error();
+            // Setting the owner or group needs WRITE_OWNER, which Modify access
+            // (for example, folders created under C:\) does not grant. The
+            // replacement is already owned by the current user, so keep the DACL.
+            if error.raw_os_error() != Some(ERROR_ACCESS_DENIED as i32)
+                || SetFileSecurityW(
+                    destination.as_ptr(),
+                    DACL_SECURITY_INFORMATION | protection,
+                    descriptor_pointer,
+                ) == 0
+            {
+                return Err(io::Error::last_os_error());
+            }
         }
     }
     Ok(())
@@ -283,6 +296,27 @@ mod tests {
         let original = descriptor(&wide);
         atomic_write(&path, b"new").unwrap();
         assert_eq!(descriptor(&wide), original);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn replaces_files_without_permission_to_change_owner() {
+        // Folders created under C:\ grant Modify, which lacks WRITE_OWNER.
+        let directory = fixture();
+        let restricted = directory.path().join("modify-only");
+        fs::create_dir(&restricted).unwrap();
+        let status = std::process::Command::new("icacls")
+            .arg(&restricted)
+            .args(["/inheritance:r", "/grant:r", "*S-1-1-0:(OI)(CI)M"])
+            .stdout(std::process::Stdio::null())
+            .status()
+            .unwrap();
+        assert!(status.success());
+        let path = restricted.join("state.json");
+        fs::write(&path, b"old").unwrap();
+        atomic_write(&path, b"new").unwrap();
+        assert_eq!(fs::read(&path).unwrap(), b"new");
+        assert_eq!(fs::read_dir(&restricted).unwrap().count(), 1);
     }
 
     #[cfg(unix)]
