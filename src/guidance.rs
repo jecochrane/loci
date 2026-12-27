@@ -22,11 +22,9 @@ pub fn write_agents_file(
         content.push_str("## Orchestrator purpose\n\n");
         content.push_str("Coordinate explicitly requested tasks and repositories. This control workspace may intentionally contain no repositories; do not infer a project or browse outside it to discover one. Confirm the task, repository paths, and intended changes before starting implementation.\n\n");
         content.push_str("Before creating a child workspace, run `loci get --detailed --json` to discover existing LOCI workspaces. Match only an explicitly requested workspace name or active repository path. Invalid workspace metadata is reported as a warning and does not hide other valid workspaces. An existing entry is registered and resumable, but is not necessarily a currently running process.\n\n");
-        content.push_str("For an existing Copilot workspace with `agent_session_id`, change to its active repository path (or the workspace path when it has no repository) and invoke `copilot --resume=<agent_session_id> -p \"<handoff>\" --allow-all-tools --silent`. Include the task, acceptance criteria, repository selection, and constraints. If the persisted session has never been started, use `--session-id=<agent_session_id>` for the first invocation. Do not create a duplicate workspace merely to deliver a request. Claude and Codex do not currently have an equivalent exact-session relay in LOCI; open their recorded workspace session instead.\n\n");
-        content.push_str("For requested implementation work, use `loci new <name> --active-repo <repository-path> --agent <agent>` to create a separate child workspace. Select the agent explicitly (`copilot`, `claude`, or `codex`) and quote paths as required by the current shell. This is a narrow exception to the scope rule: the CLI may create the requested workspace and worktrees from explicitly supplied repositories; it does not authorize browsing or editing source repositories outside this workspace.\n\n");
-        content.push_str("Use `--open` during creation or `loci open <name>` afterward to open the child workspace. The standalone `open` command runs in the current terminal by default; pass `--new-window` when a separate terminal is required. `open` is launch-only and does not update repositories, profiles, guidance, or workspace metadata. Give its agent a handoff containing the task, repository selection, acceptance criteria, and relevant constraints in that workspace's session. The CLI does not automatically relay tasks across sessions. Each child must follow its own scoped guidance; helpers remain read-only references. Track outcomes and report blockers without assuming a particular shell, model, personal repository, or agent tool API.\n\n");
-        content.push_str("Any change or implementation that touches a tracked workspace's repository must be relayed to that workspace's own agent session, or to a newly created child workspace, rather than performed directly from the orchestrator. Quick read-only investigation such as `git status`, `git log`, or reading file contents may be done directly without relaying because it does not modify repository state.\n\n");
-        content.push_str("When relaying independent tasks to multiple existing Copilot workspaces, fan them out concurrently using separate background `copilot --resume` invocations rather than waiting for each one sequentially. Wait for every relay to finish, then consolidate their outcomes, changes, and blockers into one report to the user. Keep dependent tasks ordered.\n\n");
+        content.push_str("Do not create a duplicate workspace merely to deliver a request. Any change or implementation that touches a tracked workspace's repository must be relayed to that workspace's own agent session, or to a newly created child workspace, rather than performed directly from the orchestrator. Quick read-only investigation such as `git status`, `git log`, or reading file contents may be done directly without relaying because it does not modify repository state.\n\n");
+        content.push_str("For requested implementation work, use `loci new <name> --active-repo <repository-path> --agent <agent>` to create a separate child workspace. Select the agent explicitly (`copilot`, `claude`, or `codex`) and quote paths as required by the current shell. This is a narrow exception to the scope rule: the CLI may create the requested workspace and worktrees from explicitly supplied repositories; it does not authorize browsing or editing source repositories outside this workspace. Each child must follow its own scoped guidance; helpers remain read-only references.\n\n");
+        content.push_str("For relaying handoffs, fanning out independent tasks, and consolidating results, follow the `loci` agent skill. If it is not installed, ask the user to run `loci skills install --agent <agent>`.\n\n");
         content.push_str("Do not commit or push in this workspace or a child workspace without explicit user approval.\n\n");
     }
     if let Some(work_item) = metadata.work_item.as_deref() {
@@ -215,29 +213,22 @@ mod tests {
             "separate child workspace",
             "loci get --detailed --json",
             "does not hide other valid workspaces",
-            "copilot --resume=<agent_session_id>",
             "Do not create a duplicate workspace",
             "must be relayed to that workspace's own agent session",
             "Quick read-only investigation",
             "does not modify repository state",
-            "fan them out concurrently",
-            "separate background `copilot --resume` invocations",
-            "consolidate their outcomes",
-            "Keep dependent tasks ordered",
             "narrow exception to the scope rule",
             "does not authorize browsing or editing source repositories",
-            "loci open <name>",
-            "current terminal by default",
-            "`--new-window`",
-            "launch-only",
-            "does not automatically relay tasks",
             "helpers remain read-only",
+            "follow the `loci` agent skill",
+            "loci skills install --agent <agent>",
             "without explicit user approval",
             "Codex opens its session picker",
             "cannot assign Codex's generated session ID",
         ] {
             assert!(content.contains(expected), "missing {expected}");
         }
+        assert!(!content.contains("copilot --resume"));
         assert!(!content.contains("commit and push normally"));
         assert!(!content.contains("reopen the same persisted agent session"));
         assert_eq!(

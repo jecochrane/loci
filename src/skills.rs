@@ -380,6 +380,27 @@ mod tests {
     }
 
     #[test]
+    fn every_skill_variant_covers_multi_workspace_coordination() {
+        for agent in [SkillAgent::Copilot, SkillAgent::Claude, SkillAgent::Codex] {
+            let content = skill_content(agent);
+            for expected in [
+                "## Coordinating multiple workspaces",
+                "get --detailed --json",
+                "Relay changes instead of making them",
+                "Read-only inspection",
+                "Do not commit or push",
+            ] {
+                assert!(content.contains(expected), "{agent:?} missing {expected}");
+            }
+        }
+        assert!(SKILL.contains("Fan out independent tasks"));
+        assert!(SKILL.contains("Consolidate."));
+        for agent in [SkillAgent::Claude, SkillAgent::Codex] {
+            assert!(skill_content(agent).contains("loci open <NAME> --new-window"));
+        }
+    }
+
+    #[test]
     fn each_agent_installs_exact_bytes_then_is_unchanged() {
         let home = fixture();
         let canonical_home =

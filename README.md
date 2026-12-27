@@ -265,6 +265,15 @@ It does not automatically launch an agent unless `--open` is supplied, and does
 not enable permission bypass. Agent executables and authentication are still
 required to launch them.
 
+The generated guidance keeps the core coordination rules: discover existing
+workspaces before creating one, relay changes to each workspace's own session
+instead of editing its repository, and never commit or push without approval.
+The step-by-step relay, fan-out, and handoff procedures live in the `loci`
+agent skill, so install it for the orchestrator's agent (see
+[Install the agent skill](#install-the-agent-skill)). Any session with the skill
+installed can coordinate workspaces; the preset is an optional dedicated control
+session.
+
 Reopen an existing workspace without fetching, reconciling, or rewriting it:
 
 ```text
@@ -301,10 +310,12 @@ being overwritten.
 ## Install the agent skill
 
 The binary bundles agent-specific variants of the `loci` skill, which teaches
-agents to discover, reuse, and create LOCI workspaces.
+agents to discover, reuse, and create LOCI workspaces and to coordinate work
+across several of them.
 The Copilot variant retains Windows-specific workspace creation and
-Copilot-session relay instructions; Claude Code and Codex receive separate,
-agent-aware guidance. Installation is explicit and offline:
+Copilot-session relay instructions, including fanning out tasks to several
+sessions at once; Claude Code and Codex receive separate, agent-aware guidance
+that hands work off by opening each workspace. Installation is explicit and offline:
 
 ```text
 loci skills install --agent copilot
