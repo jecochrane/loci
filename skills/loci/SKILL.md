@@ -1,5 +1,5 @@
 ---
-name: loci-create
+name: loci
 description: Discover, reuse, or create a LOCI workspace and optionally relay an instruction to its persisted Copilot session. Use for requests to create a workspace or send work to an existing LOCI workspace.
 license: MIT
 ---

@@ -298,10 +298,10 @@ but are deleted when the workspace is removed. Claude workspaces also receive a 
 Edited or unowned instruction files are preserved with a warning instead of
 being overwritten.
 
-## Install the workspace-creation skill
+## Install the agent skill
 
-The binary bundles agent-specific variants of the
-`loci-create` skill.
+The binary bundles agent-specific variants of the `loci` skill, which teaches
+agents to discover, reuse, and create LOCI workspaces.
 The Copilot variant retains Windows-specific workspace creation and
 Copilot-session relay instructions; Claude Code and Codex receive separate,
 agent-aware guidance. Installation is explicit and offline:
@@ -315,9 +315,9 @@ loci skills install --all
 
 | Agent | Personal skill directory |
 | --- | --- |
-| Copilot | `~\.copilot\skills\loci-create` |
-| Claude Code | `~\.claude\skills\loci-create` |
-| Codex | `~\.agents\skills\loci-create` |
+| Copilot | `~\.copilot\skills\loci` |
+| Claude Code | `~\.claude\skills\loci` |
+| Codex | `~\.agents\skills\loci` |
 
 These are home-relative paths; Unix uses its native path separators. Each
 agent receives instructions tailored to its CLI and session behavior. Copilot
@@ -332,7 +332,12 @@ any local changes before using `--force`. Creating a workspace or initializing
 configuration does not install skills. Reopen the agent session if it has not
 discovered the installed skill.
 
-For manual distribution, copy the checked-in `skills\loci-create`
+Before 1.0.2 the skill was named `loci-create`. When installation finds a
+`loci-create` skill directory for a selected agent, it warns but does not
+delete it, because it may contain your changes; delete it yourself so agents
+do not load the skill twice.
+
+For manual distribution, copy the checked-in `skills\loci`
 folder into the appropriate skill directory. No separate dotfiles repository,
 source checkout, or network is needed when installing from the binary.
 

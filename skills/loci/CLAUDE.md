@@ -1,5 +1,5 @@
 ---
-name: loci-create
+name: loci
 description: Discover, reuse, or create a LOCI workspace for Claude Code.
 license: MIT
 ---

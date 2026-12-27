@@ -305,7 +305,7 @@ pub struct SkillsArgs {
 
 #[derive(Debug, Subcommand)]
 pub enum SkillsCommand {
-    /// Install the bundled workspace-creation skill without downloading anything.
+    /// Install the bundled LOCI skill without downloading anything.
     Install(SkillInstallArgs),
 }
 
@@ -2694,9 +2694,20 @@ fn dispatch_skill_install(args: &SkillInstallArgs) -> Result<()> {
             .ok_or_else(|| anyhow::anyhow!("select --agent or --all"))?
             .parse::<crate::skills::SkillAgent>()?]
     };
-    let results = crate::skills::install(&skill_home_directory()?, &agents, args.force)?;
+    let home = skill_home_directory()?;
+    let results = crate::skills::install(&home, &agents, args.force)?;
+    let warnings: Vec<String> = crate::skills::legacy_directories(&home, &agents)
+        .iter()
+        .map(|path| {
+            format!(
+                "found the skill under its previous name {} at {}; delete that directory so agents do not load the skill twice",
+                crate::skills::LEGACY_SKILL_NAME,
+                path.display()
+            )
+        })
+        .collect();
     if args.json {
-        config_json("skills.install", serde_json::to_value(&results)?);
+        config_json_with_warnings("skills.install", serde_json::to_value(&results)?, warnings);
     } else {
         for result in results {
             println!(
@@ -2704,6 +2715,12 @@ fn dispatch_skill_install(args: &SkillInstallArgs) -> Result<()> {
                 result.agent.as_str(),
                 result.status,
                 result.destination.display()
+            );
+        }
+        for warning in warnings {
+            crate::output::stderr(
+                &format!("warning: {warning}"),
+                crate::output::Style::Warning,
             );
         }
     }
