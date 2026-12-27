@@ -158,14 +158,14 @@ mkdir -p "$bin_dir"
 bin_dir="$(cd "$bin_dir" && pwd)"
 dest="$bin_dir/loci"
 if [ -f "$dest" ] && [ "$(sha256 "$dest")" = "$(sha256 "$tmp/extracted/loci")" ]; then
-    echo "$dest is already up to date."
+    echo "$("$dest" --version) is already up to date at $dest"
 else
     # Copy next to the destination, then rename, so a running loci keeps working.
     cp "$tmp/extracted/loci" "$bin_dir/.loci.tmp.$$"
     chmod +x "$bin_dir/.loci.tmp.$$"
     mv -f "$bin_dir/.loci.tmp.$$" "$dest"
+    echo "Installed $("$dest" --version) to $dest"
 fi
-echo "Installed $("$dest" --version) to $dest"
 
 case ":$PATH:" in
     *":$bin_dir:"* | *":$bin_dir/:"*) ;;
