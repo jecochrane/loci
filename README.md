@@ -30,21 +30,22 @@ archive, and installs `loci`. Run it again at any time to upgrade to the latest
 release; it replaces `loci` only when the release differs from the installed
 copy.
 
-### Add `~/.local/bin` to PATH
+### PATH
 
-The installer never changes `PATH`; it warns when the install directory is not
-on it. To add it on Windows, run this once and open a new terminal:
+The installer adds the install directory to `PATH` when it is not already on
+it, then asks you to open a new terminal:
 
-```powershell
-[Environment]::SetEnvironmentVariable('Path', [Environment]::GetEnvironmentVariable('Path', 'User') + ";$HOME\.local\bin", 'User')
-```
+- **Windows:** appends it to your user `PATH` (preserving existing entries,
+  including `%VARIABLE%` references) and to the current session.
+- **macOS and Linux:** appends `export PATH="<dir>:$PATH"` to the profile for
+  your `$SHELL`: `~/.zshrc` for zsh, `~/.bashrc` for bash (`~/.bash_profile` on
+  macOS), `~/.config/fish/config.fish` for fish (as `fish_add_path`), otherwise
+  `~/.profile`. The line is marked `# Added by the LOCI installer` and is not
+  added twice.
 
-On macOS and Linux, add this line to your shell profile (such as `~/.zshrc` or
-`~/.bashrc`) and open a new terminal:
-
-```sh
-export PATH="$HOME/.local/bin:$PATH"
-```
+Pass `-NoModifyPath` / `--no-modify-path` to leave `PATH` alone; the installer
+then only warns when the directory is missing from it. `install.ps1` on macOS
+and Linux never edits shell profiles; use `install.sh` there.
 
 ### Installer options
 
@@ -55,6 +56,7 @@ export PATH="$HOME/.local/bin:$PATH"
 | `-WithNvim` | `--with-nvim` | Also install the [LOCI Neovim configuration](https://github.com/jecochrane/nvim-config) with `git clone`. Requires Git and Neovim 0.11.2 or newer. |
 | `-ConfigDir DIR` | `--config-dir DIR` | Install the Neovim configuration into `DIR` instead of Neovim's default (see below). |
 | `-ReplaceConfig` | `--replace-config` | Rename an existing Neovim configuration to `<dir>.backup-<timestamp>` and replace it. Without this, an existing configuration stops the install before anything changes. |
+| `-NoModifyPath` | `--no-modify-path` | Do not add the install directory to `PATH`. |
 
 Neovim's default configuration directory is `$XDG_CONFIG_HOME/nvim` when
 `XDG_CONFIG_HOME` is set, otherwise `%LOCALAPPDATA%\nvim` on Windows and
@@ -114,9 +116,11 @@ installation. On Linux and macOS, choose the matching `linux_amd64`,
 ### Uninstalling
 
 Delete `loci` (`loci.exe` on Windows) from the install directory, and the
-Neovim configuration directory if you installed it. Workspaces created with
-LOCI stay on disk; remove them with `loci remove` first if you no longer need
-them.
+Neovim configuration directory if you installed it. Remove the install
+directory from your user `PATH` (Windows: **Edit environment variables for
+your account**) or delete the `# Added by the LOCI installer` lines from your
+shell profile. Workspaces created with LOCI stay on disk; remove them with
+`loci remove` first if you no longer need them.
 
 ## Get started
 
