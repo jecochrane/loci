@@ -132,9 +132,7 @@ param(
         $dest = Join-Path $binPath $binaryName
         $same = (Test-Path -LiteralPath $dest -PathType Leaf) -and
             (Get-FileHash -LiteralPath $dest).Hash -eq (Get-FileHash -LiteralPath $newBinary).Hash
-        if ($same) {
-            Write-Host "$dest is already up to date."
-        } else {
+        if (-not $same) {
             try {
                 Copy-Item -LiteralPath $newBinary -Destination $dest -Force
             } catch {
@@ -142,7 +140,12 @@ param(
             }
             if (-not $onWindows) { & chmod +x $dest }
         }
-        Write-Host "Installed $(& $dest --version) to $dest" -ForegroundColor Green
+        $installed = & $dest --version
+        if ($same) {
+            Write-Host "$installed is already up to date at $dest" -ForegroundColor Green
+        } else {
+            Write-Host "Installed $installed to $dest" -ForegroundColor Green
+        }
 
         $comparison = if ($onWindows) { [StringComparison]::OrdinalIgnoreCase } else { [StringComparison]::Ordinal }
         $onPath = @($env:PATH -split [IO.Path]::PathSeparator | Where-Object { $_ } | Where-Object {

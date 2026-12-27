@@ -7,12 +7,12 @@ LOCI creates and manages isolated workspaces for coding agents,
 including Git worktrees, optional reference repositories, and editor and terminal
 integrations.
 
-## Get started
+## Installation
 
 Install the latest release into `~/.local/bin`:
 
 ```powershell
-# Windows
+# Windows (PowerShell 5.1 or 7)
 irm https://raw.githubusercontent.com/jecochrane/loci/main/install.ps1 | iex
 ```
 
@@ -21,13 +21,109 @@ irm https://raw.githubusercontent.com/jecochrane/loci/main/install.ps1 | iex
 curl -LsSf https://raw.githubusercontent.com/jecochrane/loci/main/install.sh | sh
 ```
 
-See [installing a release](#installing-a-release) for options and manual
-installation. Git is required for repository workspaces; launching an agent
-also requires its executable and authentication. Run `loci --version` to check
-the installation.
+Then open a new terminal and run `loci --version`. Releases are available for
+Windows x64, Linux x64, and macOS (Intel and Apple silicon); Windows on ARM
+uses the x64 build through emulation.
 
-Create a first workspace without repositories, personal profile defaults, or
-terminal settings changes, then inspect it:
+The installer downloads the release archive and `SHA256SUMS`, verifies the
+archive, and installs `loci`. Run it again at any time to upgrade to the latest
+release; it replaces `loci` only when the release differs from the installed
+copy.
+
+### Add `~/.local/bin` to PATH
+
+The installer never changes `PATH`; it warns when the install directory is not
+on it. To add it on Windows, run this once and open a new terminal:
+
+```powershell
+[Environment]::SetEnvironmentVariable('Path', [Environment]::GetEnvironmentVariable('Path', 'User') + ";$HOME\.local\bin", 'User')
+```
+
+On macOS and Linux, add this line to your shell profile (such as `~/.zshrc` or
+`~/.bashrc`) and open a new terminal:
+
+```sh
+export PATH="$HOME/.local/bin:$PATH"
+```
+
+### Installer options
+
+| `install.ps1` | `install.sh` | Effect |
+|---|---|---|
+| `-Version X.Y.Z` | `--version X.Y.Z` | Install this release instead of the latest. |
+| `-BinDir DIR` | `--bin-dir DIR` | Install `loci` into `DIR` instead of `~/.local/bin`. |
+| `-WithNvim` | `--with-nvim` | Also install the [LOCI Neovim configuration](https://github.com/jecochrane/nvim-config) with `git clone`. Requires Git and Neovim 0.11.2 or newer. |
+| `-ConfigDir DIR` | `--config-dir DIR` | Install the Neovim configuration into `DIR` instead of Neovim's default (see below). |
+| `-ReplaceConfig` | `--replace-config` | Rename an existing Neovim configuration to `<dir>.backup-<timestamp>` and replace it. Without this, an existing configuration stops the install before anything changes. |
+
+Neovim's default configuration directory is `$XDG_CONFIG_HOME/nvim` when
+`XDG_CONFIG_HOME` is set, otherwise `%LOCALAPPDATA%\nvim` on Windows and
+`~/.config/nvim` elsewhere. `NVIM_APPNAME` replaces `nvim`.
+
+`irm ... | iex` cannot pass options, so on Windows load the script as a script
+block instead. For example, to also install the Neovim configuration:
+
+```powershell
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/jecochrane/loci/main/install.ps1))) -WithNvim
+```
+
+```sh
+curl -LsSf https://raw.githubusercontent.com/jecochrane/loci/main/install.sh | sh -s -- --with-nvim
+```
+
+`install.sh` needs a POSIX shell, `curl` or `wget`, and `sha256sum` or
+`shasum`.
+
+### Review before running
+
+To read the script before running it, download it first:
+
+```powershell
+irm https://raw.githubusercontent.com/jecochrane/loci/main/install.ps1 -OutFile install.ps1
+notepad install.ps1
+powershell -ExecutionPolicy Bypass -File .\install.ps1
+```
+
+```sh
+curl -LsSfo install.sh https://raw.githubusercontent.com/jecochrane/loci/main/install.sh
+less install.sh
+sh install.sh
+```
+
+Add any options to the last command.
+
+### Manual installation
+
+Open the [Releases](https://github.com/jecochrane/loci/releases) page, select
+a release, and download the archive for your platform and `SHA256SUMS`. On
+Windows AMD64, the archive ends in `windows_amd64.zip`. Check its SHA-256
+against its matching line in `SHA256SUMS` before extracting:
+
+```powershell
+Get-FileHash .\loci_1.2.3_windows_amd64.zip -Algorithm SHA256
+Get-Content .\SHA256SUMS
+```
+
+Compare the hashes, extract the archive, and place `loci.exe` in a
+directory on your `PATH`, such as `$HOME\.local\bin`. Stop any running copy
+before replacing it, then run `loci --version` to confirm the
+installation. On Linux and macOS, choose the matching `linux_amd64`,
+`darwin_amd64`, or `darwin_arm64` archive, verify it with `sha256sum` or
+`shasum -a 256`, and extract the binary into a directory on your `PATH`.
+
+### Uninstalling
+
+Delete `loci` (`loci.exe` on Windows) from the install directory, and the
+Neovim configuration directory if you installed it. Workspaces created with
+LOCI stay on disk; remove them with `loci remove` first if you no longer need
+them.
+
+## Get started
+
+Git is required for repository workspaces; launching an agent also requires its
+executable and authentication. After [installing](#installation), create a
+first workspace without repositories, personal profile defaults, or terminal
+settings changes, then inspect it:
 
 ```text
 loci new scratch --no-active-repos --no-profile --no-terminal-profile
@@ -382,49 +478,3 @@ Normal `main` and pull request builds do not create releases. If draft creation
 fails or a release already exists for the tag, inspect the release and workflow
 run before retrying; do not overwrite a published release. A draft is not
 available to other desktops as the latest published release.
-
-## Installing a release
-
-The installer scripts download a release archive and `SHA256SUMS`, verify the
-archive, and install `loci` into `~/.local/bin`. They replace an existing
-`loci` only when it differs, and never change `PATH`; they warn when the
-install directory is not on it. Rerunning them is safe.
-
-| `install.ps1` | `install.sh` | Effect |
-|---|---|---|
-| `-Version X.Y.Z` | `--version X.Y.Z` | Install this release instead of the latest. |
-| `-BinDir DIR` | `--bin-dir DIR` | Install `loci` into `DIR`. |
-| `-WithNvim` | `--with-nvim` | Also clone the [LOCI Neovim configuration](https://github.com/jecochrane/nvim-config). Requires Git and Neovim 0.11.2 or newer. |
-| `-ConfigDir DIR` | `--config-dir DIR` | Neovim configuration directory. Defaults to Neovim's: `$XDG_CONFIG_HOME/nvim` when set, otherwise `%LOCALAPPDATA%\nvim` on Windows and `~/.config/nvim` elsewhere (`NVIM_APPNAME` replaces `nvim`). |
-| `-ReplaceConfig` | `--replace-config` | Rename an existing configuration to `<dir>.backup-<timestamp>` and replace it. Without this, an existing configuration stops the install before anything changes. |
-
-Pass options through the one-line installers like this:
-
-```powershell
-& ([scriptblock]::Create((irm https://raw.githubusercontent.com/jecochrane/loci/main/install.ps1))) -Version 1.0.1
-```
-
-```sh
-curl -LsSf https://raw.githubusercontent.com/jecochrane/loci/main/install.sh | sh -s -- --version 1.0.1
-```
-
-`install.ps1` runs on Windows PowerShell 5.1 and PowerShell 7. `install.sh`
-needs a POSIX shell, `curl` or `wget`, and `sha256sum` or `shasum`. To review
-a script before running it, download it, read it, then run the local copy.
-
-To install manually, open the repository's **Releases** page, select a
-release, and download the archive for your platform and `SHA256SUMS`. On
-Windows AMD64, the archive ends in `windows_amd64.zip`. Check its SHA-256
-against its matching line in `SHA256SUMS` before extracting:
-
-```powershell
-Get-FileHash .\loci_1.2.3_windows_amd64.zip -Algorithm SHA256
-Get-Content .\SHA256SUMS
-```
-
-Compare the hashes, extract the archive, and place `loci.exe` in a
-directory on your `PATH`, such as `$HOME\.local\bin`. Stop any running copy
-before replacing it, then run `loci --version` to confirm the
-installation. On Linux and macOS, choose the matching `linux_amd64`,
-`darwin_amd64`, or `darwin_arm64` archive, verify it with `sha256sum` or
-`shasum -a 256`, and extract the binary into a directory on your `PATH`.
